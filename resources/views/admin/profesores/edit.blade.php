@@ -48,16 +48,6 @@
                             <input type="password" class="form-control" name="password_confirmation">
                         </div>
                     </div>
-                    <div class="col-md-6">
-                        <div class="form-group mt-4 pt-2">
-                            <div class="custom-control custom-switch">
-                                <input type="checkbox" class="custom-control-input" id="puede_ver_horario" name="puede_ver_horario" value="1"
-                                    {{ old('puede_ver_horario', optional($profesor->permiso)->puede_ver_horario) ? 'checked' : '' }}>
-                                <label class="custom-control-label" for="puede_ver_horario">Habilitar acceso al horario</label>
-                            </div>
-                            <small class="text-muted">Si lo desactivas, el profesor podra iniciar sesion pero no ver el modulo de horario.</small>
-                        </div>
-                    </div>
                 </div>
 
                 <hr>

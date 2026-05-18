@@ -30,8 +30,9 @@ class BitacoraLogger
         }
 
         // CU05: Crea el registro de bitacora en base de datos.
+        //dd($user);
         Bitacora::create([
-            'id_user' => $user->id_user,
+            'id_usuario' => $user->id_usuario,
             'fecha_hora' => now(),
             'accion' => $accion,
             'ip' => $request->ip(),
@@ -41,7 +42,7 @@ class BitacoraLogger
         Log::info('[PERF] BitacoraLogger::log create', [
             'ms' => round((microtime(true) - $inicio) * 1000, 2),
             'accion' => $accion,
-            'id_user' => $user->id_user,
+            'id_usuario' => $user->id_usuario,
             'route' => $request->route()?->getName(),
         ]);
     }

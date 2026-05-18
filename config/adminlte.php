@@ -319,12 +319,6 @@ return [
             'icon' => 'fas fa-fw fa-users',
             'icon_color' => 'info',
             'submenu' => [
-                /* [
-                    'text' => 'Administradores',
-                    'url' => 'admin/administradores',
-                    'icon' => 'fas fa-fw fa-user-shield',
-                    'can' => 'admin.administradores.index'
-                ], */
                 [
                     'text' => 'Personal Administrativo',
                     'url' => 'admin/personal-administrativo',
@@ -382,8 +376,6 @@ return [
                     'icon' => 'fas fa-fw fa-calendar-alt',
                     'can' => 'admin.gestiones.index'
                 ],
-
-
                 [
                     'text' => 'Horario Profesores',
                     'url' => 'profesor/horario',

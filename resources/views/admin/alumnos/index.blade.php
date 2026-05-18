@@ -24,10 +24,10 @@
                         <tr>
                             <th>Nro</th>
                             <th>CI</th>
+                            <th>RUDE</th>
                             <th>Alumno</th>
                             <th>Genero</th>
                             <th>Fecha Nac.</th>
-                            <th>Usuario</th>
                             <th>Acciones</th>
                         </tr>
                     </thead>
@@ -36,10 +36,10 @@
                             <tr>
                                 <td class="text-center">{{ $loop->iteration }}</td>
                                 <td>{{ $alumno->ci }}</td>
+                                <td>{{ $alumno->rude }}</td>
                                 <td>{{ trim($alumno->nombres . ' ' . $alumno->ap_paterno . ' ' . $alumno->ap_materno) }}</td>
                                 <td>{{ $alumno->genero === 'F' ? 'Femenino' : 'Masculino' }}</td>
-                                <td>{{ $alumno->fecha_nac }}</td>
-                                <td>{{ optional($alumno->usuario)->username ?? 'Sin usuario' }}</td>
+                                <td>{{ optional($alumno->fecha_nac)->format('d-m-Y') }}</td>
                                 <td>
                                     <div class="d-flex justify-content-center" style="gap: 8px;">
                                         <a href="{{ route('admin.alumnos.edit', $alumno->id_alumno) }}" class="btn btn-success btn-sm">

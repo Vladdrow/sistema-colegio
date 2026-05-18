@@ -4,15 +4,15 @@ namespace App\Http\Controllers\Admin;
 
 use App\Domain\Alumnos\Services\AlumnoService;
 use App\Http\Controllers\Controller;
-use App\Models\Alumno;
+use App\Models\Estudiante as Alumno;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
-// CU03 y CU01: Controlador para gestionar estudiantes y sus usuarios de acceso.
+// CU03: Controlador para gestionar estudiantes.
 class AlumnoController extends Controller
 {
-    // CU03: Inyecta el servicio que crea, actualiza y elimina estudiantes con usuario.
+    // CU03: Inyecta el servicio que crea, actualiza y elimina estudiantes.
     public function __construct(
         protected AlumnoService $alumnoService
     ) {}
@@ -20,11 +20,13 @@ class AlumnoController extends Controller
     // CU03: Lista todos los estudiantes registrados.
     public function index()
     {
-        // CU03 y CU01: Carga estudiantes con su usuario asociado.
-        $alumnos = Alumno::with('usuario')
-            ->orderBy('ap_paterno')
-            ->orderBy('ap_materno')
-            ->orderBy('nombres')
+        // CU03: Carga estudiantes con su persona asociada.
+        $alumnos = Alumno::with('persona')
+            ->join('persona', 'persona.id_persona', '=', 'estudiante.id_persona')
+            ->orderBy('persona.ap_paterno')
+            ->orderBy('persona.ap_materno')
+            ->orderBy('persona.nombres')
+            ->select('estudiante.*')
             ->get();
 
         // CU03: Muestra la vista de listado de estudiantes.
@@ -38,23 +40,22 @@ class AlumnoController extends Controller
         return view('admin.alumnos.create');
     }
 
-    // CU03 y CU01: Guarda estudiante y crea usuario vinculado.
+    // CU03: Guarda estudiante y su persona.
     public function store(Request $request)
     {
-        // CU03 y CU01: Valida datos personales y credenciales del estudiante.
+        // CU03: Valida datos personales del estudiante.
         $data = $request->validate([
-            'ci' => ['required', 'string', 'max:20', 'unique:alumno,ci'],
-            'nombres' => ['required', 'string', 'max:50'],
+            'ci' => ['required', 'string', 'max:15', 'unique:persona,ci'],
+            'rude' => ['required', 'string', 'max:50', 'unique:estudiante,rude'],
+            'nombres' => ['required', 'string', 'max:100'],
             'ap_paterno' => ['required', 'string', 'max:50'],
             'ap_materno' => ['required', 'string', 'max:50'],
             'genero' => ['required', Rule::in(['F', 'M'])],
             'fecha_nac' => ['required', 'date'],
-            'username' => ['required', 'string', 'max:50', 'unique:usuario,username'],
-            'password' => ['required', 'string', 'min:6', 'confirmed'],
         ]);
 
-        // CU03 y CU01: Crea alumno y usuario en el servicio.
-        $this->alumnoService->crearConUsuario($data);
+        // CU03: Crea alumno en el servicio.
+        $this->alumnoService->crear($data);
 
         // CU03: Redirige al listado con mensaje de exito.
         return redirect()->route('admin.alumnos.index')
@@ -65,38 +66,32 @@ class AlumnoController extends Controller
     // CU03: Abre formulario para editar estudiante.
     public function edit($id)
     {
-        // CU03 y CU01: Busca estudiante con su usuario.
-        $alumno = Alumno::with('usuario')->findOrFail($id);
+        // CU03: Busca estudiante con su persona.
+        $alumno = Alumno::with('persona')->findOrFail($id);
 
         // CU03: Muestra vista de edicion.
         return view('admin.alumnos.edit', compact('alumno'));
     }
 
-    // CU03 y CU01: Actualiza estudiante y usuario vinculado.
+    // CU03: Actualiza estudiante y su persona.
     public function update(Request $request, $id)
     {
-        // CU03 y CU01: Obtiene estudiante con usuario asociado.
-        $alumno = Alumno::with('usuario')->findOrFail($id);
+        // CU03: Obtiene estudiante con persona asociada.
+        $alumno = Alumno::with('persona')->findOrFail($id);
 
-        // CU03 y CU01: Valida datos personales y credenciales editables.
+        // CU03: Valida datos personales editables.
         $data = $request->validate([
-            'ci' => ['required', 'string', 'max:20', Rule::unique('alumno', 'ci')->ignore($alumno->id_alumno, 'id_alumno')],
-            'nombres' => ['required', 'string', 'max:50'],
+            'ci' => ['required', 'string', 'max:15', Rule::unique('persona', 'ci')->ignore($alumno->id_persona, 'id_persona')],
+            'rude' => ['required', 'string', 'max:50', Rule::unique('estudiante', 'rude')->ignore($alumno->id_estudiante, 'id_estudiante')],
+            'nombres' => ['required', 'string', 'max:100'],
             'ap_paterno' => ['required', 'string', 'max:50'],
             'ap_materno' => ['required', 'string', 'max:50'],
             'genero' => ['required', Rule::in(['F', 'M'])],
             'fecha_nac' => ['required', 'date'],
-            'username' => [
-                'required',
-                'string',
-                'max:50',
-                Rule::unique('usuario', 'username')->ignore(optional($alumno->usuario)->id_user, 'id_user'),
-            ],
-            'password' => ['nullable', 'string', 'min:6', 'confirmed'],
         ]);
 
-        // CU03 y CU01: Actualiza alumno y usuario en el servicio.
-        $this->alumnoService->actualizarConUsuario($alumno, $data);
+        // CU03: Actualiza alumno en el servicio.
+        $this->alumnoService->actualizar($alumno, $data);
 
         // CU03: Redirige al listado con mensaje de exito.
         return redirect()->route('admin.alumnos.index')
@@ -104,13 +99,13 @@ class AlumnoController extends Controller
             ->with('icono', 'success');
     }
 
-    // CU03 y CU01: Elimina estudiante y usuario vinculado.
+    // CU03: Elimina estudiante y su persona.
     public function destroy($id)
     {
-        // CU03 y CU01: Busca estudiante con usuario antes de eliminar.
-        $alumno = Alumno::with('usuario')->findOrFail($id);
+        // CU03: Busca estudiante antes de eliminar.
+        $alumno = Alumno::with('persona')->findOrFail($id);
 
-        // CU03 y CU01: Intenta eliminar alumno y usuario asociado.
+        // CU03: Intenta eliminar alumno y persona asociada.
         try {
             $this->alumnoService->eliminar($alumno);
         } catch (QueryException $e) {

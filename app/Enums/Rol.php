@@ -4,12 +4,12 @@ namespace App\Enums;
 
 enum Rol: int
 {
-    case ADMIN = 1;
-    case PROFESOR = 2;
-    case ALUMNO = 3;
-    case APODERADO = 4;
-    case DIRECTOR = 5;
-    case SECRETARIA = 6;
+    case DIRECTOR = 1;
+    case SECRETARIA = 2;
+    case ADMIN = 3;
+    case ALUMNO = 4;
+    case APODERADO = 5;
+    case PROFESOR = 6;
 
     public function label(): string
     {
@@ -25,7 +25,7 @@ enum Rol: int
 
     public function isAdmin(): bool
     {
-        return $this === self::ADMIN;
+        return $this === self::ADMIN || $this === self::DIRECTOR;
     }
 
     public function isProfesor(): bool

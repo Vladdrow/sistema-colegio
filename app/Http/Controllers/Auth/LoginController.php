@@ -97,36 +97,36 @@ class LoginController extends Controller
     }
 
     // CU06 y CU05: Se ejecuta despues de autenticar y registra el inicio en bitacora.
-    protected function authenticated(Request $request, $user)
+    protected function authenticated(Request $request, $usuario)
     {
         // CU06: Marca inicio para medir rendimiento del flujo de login.
         $inicio = microtime(true);
 
         // CU05 y CU06: Guarda en bitacora el inicio de sesion.
-        BitacoraLogger::log($request, 'Inicio de sesion', $user);
+        BitacoraLogger::log($request, 'Inicio de sesion', $usuario);
 
         // CU06: Registra en logs tecnicos el tiempo usado por la bitacora.
         Log::info('[PERF] LoginController@authenticated bitacora', [
             'ms' => round((microtime(true) - $inicio) * 1000, 2),
-            'id_user' => $user->id_user ?? null,
+            'id_usuario' => $usuario->id_usuario ?? null,
         ]);
 
         // CU06: Marca inicio para medir la redireccion por rol.
         $inicioRedirect = microtime(true);
         // CU06: AuthService decide a que modulo entra el usuario segun su rol.
-        $redirectTo = $this->authService->redirectAfterLogin($user);
+        $redirectTo = $this->authService->redirectAfterLogin($usuario);
 
         // CU06: Registra en logs tecnicos la ruta calculada.
         Log::info('[PERF] LoginController@authenticated redirectAfterLogin', [
             'ms' => round((microtime(true) - $inicioRedirect) * 1000, 2),
             'redirect_to' => $redirectTo,
-            'id_user' => $user->id_user ?? null,
+            'id_usuario' => $usuario->id_usuario ?? null,
         ]);
 
         // CU06: Registra el tiempo total del inicio de sesion.
         Log::info('[PERF] LoginController@authenticated total', [
             'ms' => round((microtime(true) - $inicio) * 1000, 2),
-            'id_user' => $user->id_user ?? null,
+            'id_usuario' => $usuario->id_usuario ?? null,
         ]);
 
         // CU06: Redirige al usuario al modulo correspondiente.
@@ -151,7 +151,7 @@ class LoginController extends Controller
             // CU07: Registra en logs tecnicos el tiempo usado por la bitacora.
             Log::info('[PERF] LoginController@logout bitacora', [
                 'ms' => round((microtime(true) - $inicioBitacora) * 1000, 2),
-                'id_user' => $user->id_user ?? null,
+                'id_usuario' => $user->id_usuario ?? null,
             ]);
         }
 
@@ -167,13 +167,13 @@ class LoginController extends Controller
         // CU07: Registra en logs tecnicos el tiempo de cierre de sesion.
         Log::info('[PERF] LoginController@logout sesion', [
             'ms' => round((microtime(true) - $inicioLogout) * 1000, 2),
-            'id_user' => $user->id_user ?? null,
+            'id_usuario' => $user->id_usuario ?? null,
         ]);
 
         // CU07: Registra el tiempo total del cierre de sesion.
         Log::info('[PERF] LoginController@logout total', [
             'ms' => round((microtime(true) - $inicio) * 1000, 2),
-            'id_user' => $user->id_user ?? null,
+            'id_usuario' => $user->id_usuario ?? null,
         ]);
 
         // CU07: Devuelve al usuario a la pantalla de login.

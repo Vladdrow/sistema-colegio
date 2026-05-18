@@ -91,7 +91,7 @@
                                            value="{{ old('username', $usuario->username) }}"
                                            @if ($usernameBloqueado) disabled @endif>
                                     @if ($usernameBloqueado)
-                                        <small class="form-text text-muted">Bloqueado porque este perfil se vincula por usuario tecnico.</small>
+                                        <small class="form-text text-muted">Bloqueado porque este usuario no tiene persona vinculada.</small>
                                     @endif
                                     @error('username')
                                         <small class="text-danger">{{ $message }}</small>
@@ -138,18 +138,6 @@
                                 </div>
                             @endif
 
-                            @if ($perfil['tipo'] === 'apoderado')
-                                <div class="col-md-6">
-                                    <div class="form-group">
-                                        <label>Ocupacion</label>
-                                        <input type="text" name="ocupacion" class="form-control @error('ocupacion') is-invalid @enderror"
-                                               value="{{ old('ocupacion', $registro->ocupacion ?? '') }}">
-                                        @error('ocupacion')
-                                            <small class="text-danger">{{ $message }}</small>
-                                        @enderror
-                                    </div>
-                                </div>
-                            @endif
                         </div>
 
                         @if (! $registro && ! in_array($perfil['tipo'], ['usuario'], true))

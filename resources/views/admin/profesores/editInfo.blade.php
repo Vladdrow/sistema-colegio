@@ -114,7 +114,24 @@
                         <div class="form-group">
                             <label>Fecha de nacimiento</label>
                             <input type="date" class="form-control @error('fecha_nac') is-invalid @enderror"
-                                   name="fecha_nac" value="{{ old('fecha_nac', $profesor->fecha_nac) }}">
+                                   name="fecha_nac"value="{{ old('fecha_nac', optional($profesor->fecha_nac)->format('Y-m-d')) }}">
+                            @error('fecha_nac')
+                                <small class="text-danger">{{ $message }}</small>
+                            @enderror
+                        </div>
+                    </div>
+
+                    {{-- RDA --}}
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label>RDA</label>
+                            <input type="text" class="form-control @error('rda') is-invalid @enderror"
+                                   name="rda" value="{{ old('rda', $profesor->rda) }}">
+                            @error('rda')
+                                <small class="text-danger">{{ $message }}</small>
+                            @enderror
+                        </div>
+                    </div>
                             @error('fecha_nac')
                                 <small class="text-danger">{{ $message }}</small>
                             @enderror
@@ -132,7 +149,10 @@
                             @enderror
                         </div>
                     </div>
+
+                    
                 </div>
+                
 
                 <hr>
                 <a href="{{ route('admin.profesores.index') }}" class="btn btn-default">

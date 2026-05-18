@@ -12,15 +12,15 @@
         <div class="card-header d-flex justify-content-between align-items-center">
             <h3 class="card-title">Accesos de profesores</h3>
             <div class="d-flex align-items-center">
-                <span class="badge {{ $totalProfesores >= 20 ? 'badge-danger' : 'badge-primary' }} mr-3">
-                    {{ $totalProfesores }} / 20 profesores
+                <span class="badge {{ $totalProfesores >= $maxProfesores ? 'badge-danger' : 'badge-primary' }} mr-3">
+                    {{ $totalProfesores }} / {{ $maxProfesores }} profesores
                 </span>
-                @if ($totalProfesores < 20)
+                @if ($totalProfesores < $maxProfesores)
                     <a href="{{ route('admin.profesores.create') }}" class="btn btn-primary btn-sm">
                         <i class="fas fa-user-plus"></i> Añadir Profesor
                     </a>
                 @else
-                    <button class="btn btn-secondary btn-sm" disabled title="Límite de 20 profesores alcanzado">
+                    <button class="btn btn-secondary btn-sm" disabled title="Limite de profesores alcanzado">
                         <i class="fas fa-user-plus"></i> Añadir Profesor
                     </button>
                 @endif
@@ -28,10 +28,10 @@
         </div>
         <div class="card-body">
 
-            @if ($totalProfesores >= 20)
+            @if ($totalProfesores >= $maxProfesores)
                 <div class="alert alert-warning d-flex align-items-center" role="alert">
                     <i class="fas fa-exclamation-triangle mr-2"></i>
-                    <span><strong>Capacidad al tope:</strong> Se ha alcanzado el límite máximo de 20 profesores. Para añadir uno nuevo, primero elimine un profesor existente.</span>
+                    <span><strong>Capacidad al tope:</strong> Se ha alcanzado el limite maximo de {{ $maxProfesores }} profesores. Para anadir uno nuevo, primero elimine un profesor existente.</span>
                 </div>
             @endif
 
@@ -39,28 +39,24 @@
                 <table class="table table-bordered table-striped table-hover table-sm">
                     <thead>
                         <tr>
-                            <th>Nro</th>
-                            <th>Profesor</th>
-                            <th>Correo</th>
-                            <th>Usuario</th>
-                            <th>Horario habilitado</th>
-                            <th>Acciones</th>
+                            <th>#</th>
+                            <th>CI</th>
+                            <th>PROFESOR</th>
+                            <th>RDA</th>
+                            <th>USUARIO</th>
+                            <th>EMAIL</th>
+                            <th>ACCIONES</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach ($profesores as $profesor)
                             <tr>
                                 <td class="text-center">{{ $loop->iteration }}</td>
+                                <td>{{ $profesor->persona->ci }}</td>
                                 <td>{{ trim($profesor->nombre . ' ' . $profesor->ap_paterno . ' ' . $profesor->ap_materno) }}</td>
-                                <td>{{ $profesor->correo }}</td>
+                                <td>{{ $profesor->rda }}</td>
                                 <td>{{ optional($profesor->usuario)->username ?? 'Sin usuario' }}</td>
-                                <td>
-                                    @if (optional($profesor->permiso)->puede_ver_horario)
-                                        <span class="badge badge-success">Si</span>
-                                    @else
-                                        <span class="badge badge-danger">No</span>
-                                    @endif
-                                </td>
+                                <td>{{ $profesor->correo }}</td>
                                 <td class="text-nowrap">
                                     {{-- Editar datos del profesor --}}
                                     <a href="{{ route('admin.profesores.editInfo', $profesor->id_profesor) }}"

@@ -2,120 +2,87 @@
 
 namespace App\Domain\Apoderados\Services;
 
-use App\Models\Apoderado;
-use App\Models\Parentesco;
+use App\Enums\Rol;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 // CU04: Servicio relacionado con tutor/apoderado y sus hijos.
 class ApoderadoService
 {
-    // CU04 y CU01: Resuelve un apoderado desde el username del usuario.
+    // CU04 y CU01: Resuelve un tutor desde el username del usuario.
     public function resolverPorUsername(string $username): ?object
     {
-        // CU04 y CU01: Primero intenta resolver por el usuario vinculado directamente.
         $usuario = DB::table('usuario')
             ->where('username', $username)
-            ->where('id_rol', 4)
+            ->where('id_rol', Rol::APODERADO->value)
             ->first();
 
-        if ($usuario && DB::getSchemaBuilder()->hasColumn('apoderado', 'id_user')) {
-            $apoderado = DB::table('apoderado')
-                ->where('id_user', $usuario->id_user)
-                ->first();
-
-            if ($apoderado) {
-                return $apoderado;
-            }
+        if (!$usuario) {
+            return null;
         }
 
-        // CU04: Busca apoderado cuyo username siga el formato apoderado_id.
-        $apoderado = DB::table('apoderado')
-            ->whereRaw("CONCAT('apoderado_', id_apoderado) = ?", [$username])
+        return DB::table('tutor')
+            ->where('id_persona', $usuario->id_persona)
+            ->select('tutor.*', DB::raw('tutor.id_tutor as id_apoderado'))
             ->first();
-
-        // CU04: Devuelve apoderado encontrado por concatenacion.
-        if ($apoderado) {
-            return $apoderado;
-        }
-
-        // CU04: Extrae id desde username apoderado_### si aplica.
-        if (preg_match('/^apoderado_(\d+)$/', $username, $matches)) {
-            // CU04: Busca apoderado directamente por id.
-            return DB::table('apoderado')
-                ->where('id_apoderado', (int) $matches[1])
-                ->first();
-        }
-
-        // CU04: Retorna null si el usuario no corresponde a un apoderado.
-        return null;
     }
 
-    // CU04: Obtiene los hijos vinculados a un apoderado.
+    // CU04: Obtiene los hijos vinculados a un tutor desde la ultima matricula de cada estudiante.
     public function obtenerHijosDeApoderado(int $idApoderado): Collection
     {
-        // CU04: Consulta relacion parentesco -> alumno para este apoderado.
-        return DB::table('parentesco as p')
-            ->join('alumno as a', 'a.id_alumno', '=', 'p.id_alumno')
-            ->where('p.id_apoderado', $idApoderado)
-            ->select(
-                'a.id_alumno',
-                'a.nombres',
-                'a.ap_paterno',
-                'a.ap_materno',
-                'p.descripcion as parentesco'
-            )
-            ->orderBy('a.ap_paterno')
-            ->orderBy('a.ap_materno')
-            ->orderBy('a.nombres')
+        return $this->consultaEstudiantesConTutores()
+            ->where('m.id_tutor', $idApoderado)
             ->get()
-            ->map(function ($hijo) {
-                // CU04: Agrega nombre completo para mostrar en la vista.
-                $hijo->nombre_completo = trim(
-                    $hijo->nombres.' '.$hijo->ap_paterno.' '.$hijo->ap_materno
-                );
-                return $hijo;
-            });
+            ->map(fn ($hijo) => $this->agregarNombreCompleto($hijo));
     }
 
-    // CU04: Obtiene todos los alumnos con sus apoderados para vista administrativa.
+    // CU04: Obtiene todos los estudiantes con sus tutores para vista administrativa.
     public function obtenerTodosLosHijosConApoderados(): Collection
     {
-        // CU04: Consulta alumnos y concatena apoderados vinculados.
-        return DB::table('alumno as a')
-            ->leftJoin('parentesco as p', 'p.id_alumno', '=', 'a.id_alumno')
-            ->leftJoin('apoderado as ap', 'ap.id_apoderado', '=', 'p.id_apoderado')
-            ->select(
-                'a.id_alumno',
-                'a.nombres',
-                'a.ap_paterno',
-                'a.ap_materno',
-                DB::raw("
-                    GROUP_CONCAT(
-                        DISTINCT CONCAT_WS(' ', ap.nombres, ap.ap_paterno, ap.ap_materno)
-                        ORDER BY ap.ap_paterno, ap.ap_materno, ap.nombres
-                        SEPARATOR ' | '
-                    ) as apoderados
-                "),
-                DB::raw("
-                    GROUP_CONCAT(
-                        DISTINCT CONCAT_WS(': ', CONCAT_WS(' ', ap.nombres, ap.ap_paterno, ap.ap_materno), p.descripcion)
-                        ORDER BY ap.ap_paterno, ap.ap_materno, ap.nombres
-                        SEPARATOR ' | '
-                    ) as apoderados_detalle
-                ")
-            )
-            ->groupBy('a.id_alumno', 'a.nombres', 'a.ap_paterno', 'a.ap_materno')
-            ->orderBy('a.ap_paterno')
-            ->orderBy('a.ap_materno')
-            ->orderBy('a.nombres')
+        return $this->consultaEstudiantesConTutores()
             ->get()
-            ->map(function ($hijo) {
-                // CU04: Agrega nombre completo para mostrar en la vista.
-                $hijo->nombre_completo = trim(
-                    $hijo->nombres.' '.$hijo->ap_paterno.' '.$hijo->ap_materno
-                );
-                return $hijo;
-            });
+            ->map(fn ($hijo) => $this->agregarNombreCompleto($hijo));
+    }
+
+    private function consultaEstudiantesConTutores()
+    {
+        $ultimasMatriculas = DB::table('matricula')
+            ->selectRaw('MAX(id_matricula) as id_matricula')
+            ->groupBy('id_estudiante');
+
+        return DB::table('estudiante as e')
+            ->join('persona as pe', 'pe.id_persona', '=', 'e.id_persona')
+            ->join('matricula as m', 'm.id_estudiante', '=', 'e.id_estudiante')
+            ->joinSub($ultimasMatriculas, 'um', function ($join) {
+                $join->on('um.id_matricula', '=', 'm.id_matricula');
+            })
+            ->leftJoin('tutor as t', 't.id_tutor', '=', 'm.id_tutor')
+            ->leftJoin('persona as pt', 'pt.id_persona', '=', 't.id_persona')
+            ->select(
+                'e.id_estudiante',
+                DB::raw('e.id_estudiante as id_alumno'),
+                'e.rude',
+                'pe.ci',
+                'pe.nombres',
+                'pe.ap_paterno',
+                'pe.ap_materno',
+                'm.id_tutor',
+                DB::raw("CONCAT_WS(' ', pt.nombres, pt.ap_paterno, pt.ap_materno) as apoderados"),
+                DB::raw("CONCAT_WS(': ', CONCAT_WS(' ', pt.nombres, pt.ap_paterno, pt.ap_materno), 'Tutor') as apoderados_detalle")
+            )
+            ->orderBy('pe.ap_paterno')
+            ->orderBy('pe.ap_materno')
+            ->orderBy('pe.nombres');
+    }
+
+    private function agregarNombreCompleto(object $hijo): object
+    {
+        $hijo->nombre_completo = trim(
+            $hijo->nombres . ' ' . $hijo->ap_paterno . ' ' . $hijo->ap_materno
+        );
+
+        $hijo->parentesco = 'Tutor';
+
+        return $hijo;
     }
 }

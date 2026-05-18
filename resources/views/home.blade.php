@@ -30,7 +30,7 @@
             </div>
         </div>
     @else
-        @if (auth()->user()->id_rol == 1)
+        @if (auth()->user()->id_rol == 1 or auth()->user()->id_rol == 3)
             <div class="card card-info">
                 <div class="card-header">
                     <h3 class="card-title">Consulta academica</h3>

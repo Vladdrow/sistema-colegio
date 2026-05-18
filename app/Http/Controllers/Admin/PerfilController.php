@@ -4,14 +4,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\Rol;
 use App\Http\Controllers\Controller;
-use App\Models\Alumno;
-use App\Models\Apoderado;
-use App\Models\PersonalAdministrativo;
+use App\Models\Persona;
 use App\Models\Profesor;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
@@ -22,6 +19,7 @@ class PerfilController extends Controller
     public function show(Request $request)
     {
         $usuario = $request->user();
+        $usuario->loadMissing('persona');
         $perfil = $this->resolverPerfil($usuario);
         $puedeEditarUsername = $this->puedeEditarUsername($usuario, $perfil);
 
@@ -32,6 +30,7 @@ class PerfilController extends Controller
     public function update(Request $request)
     {
         $usuario = $request->user();
+        $usuario->loadMissing('persona');
         $perfil = $this->resolverPerfil($usuario);
 
         $data = $request->validate($this->reglasPerfil($usuario, $perfil));
@@ -42,8 +41,15 @@ class PerfilController extends Controller
                 $usuario->save();
             }
 
-            if ($perfil['registro']) {
-                $perfil['registro']->fill($this->datosPersonalesPermitidos($data, $perfil['tipo']))->save();
+            $persona = $this->personaDelPerfil($usuario, $perfil);
+
+            if ($persona) {
+                $persona->fill($this->datosPersonaPermitidos($data, $perfil['tipo']))->save();
+            }
+
+            if (array_key_exists('correo', $data)) {
+                $usuario->email = $data['correo'];
+                $usuario->save();
             }
         });
 
@@ -85,71 +91,31 @@ class PerfilController extends Controller
             Rol::PROFESOR => [
                 'tipo' => 'profesor',
                 'titulo' => 'Docente',
-                'registro' => $this->resolverPorUsuarioOPatron(Profesor::class, 'profesor', 'id_profesor', $usuario),
+                'registro' => Profesor::with(['persona', 'usuario'])
+                    ->where('id_persona', $usuario->id_persona)
+                    ->first(),
             ],
             Rol::SECRETARIA => [
                 'tipo' => 'secretaria',
                 'titulo' => 'Personal administrativo',
-                'registro' => $this->resolverPorUsuarioOPatron(PersonalAdministrativo::class, 'secretaria', 'id_secretaria', $usuario),
+                'registro' => $usuario->persona,
             ],
             Rol::ALUMNO => [
                 'tipo' => 'alumno',
                 'titulo' => 'Estudiante',
-                'registro' => $this->resolverPorUsuarioOPatron(Alumno::class, 'alumno', 'id_alumno', $usuario),
+                'registro' => $usuario->persona,
             ],
             Rol::APODERADO => [
                 'tipo' => 'apoderado',
                 'titulo' => 'Tutor',
-                'registro' => $this->resolverApoderado($usuario->username),
+                'registro' => $usuario->persona,
             ],
             default => [
                 'tipo' => 'usuario',
                 'titulo' => $rol?->label() ?? 'Usuario',
-                'registro' => null,
+                'registro' => $usuario->persona,
             ],
         };
-    }
-
-    // CU08: Resuelve perfiles por id_user y cae al username tecnico tipo rol_ID.
-    private function resolverPorUsuarioOPatron(string $modelo, string $prefijo, string $llave, $usuario): ?object
-    {
-        $instancia = new $modelo();
-
-        if (Schema::hasColumn($instancia->getTable(), 'id_user')) {
-            $registro = $modelo::where('id_user', $usuario->id_user)->first();
-
-            if ($registro) {
-                return $registro;
-            }
-        }
-
-        if (preg_match('/^' . preg_quote($prefijo, '/') . '_(\d+)$/', $usuario->username, $matches)) {
-            return $modelo::where($llave, (int) $matches[1])->first();
-        }
-
-        return null;
-    }
-
-    // CU08: Los tutores se vinculan por el username apoderado_ID.
-    private function resolverApoderado(string $username): ?Apoderado
-    {
-        $usuario = \App\Models\User::where('username', $username)
-            ->where('id_rol', \App\Enums\Rol::APODERADO->value)
-            ->first();
-
-        if ($usuario) {
-            $apoderado = Apoderado::where('id_user', $usuario->id_user)->first();
-
-            if ($apoderado) {
-                return $apoderado;
-            }
-        }
-
-        if (preg_match('/^apoderado_(\d+)$/', $username, $matches)) {
-            return Apoderado::find((int) $matches[1]);
-        }
-
-        return null;
     }
 
     // CU08: Define validaciones sin permitir rol, CI ni fecha de nacimiento.
@@ -161,24 +127,23 @@ class PerfilController extends Controller
             $reglas['username'] = [
                 'required',
                 'string',
-                'max:50',
-                Rule::unique('usuario', 'username')->ignore($usuario->id_user, 'id_user'),
+                'max:100',
+                Rule::unique('usuario', 'username')->ignore($usuario->id_usuario, 'id_usuario'),
             ];
         }
 
         return $reglas + match ($perfil['tipo']) {
             'profesor' => [
-                'direccion' => ['nullable', 'string', 'max:100'],
-                'telefono' => ['nullable', 'string', 'max:20'],
-                'correo' => ['nullable', 'email', 'max:100'],
+                'direccion' => ['nullable', 'string', 'max:200'],
+                'telefono' => ['nullable', 'string', 'max:15'],
+                'correo' => ['nullable', 'email', 'max:100', Rule::unique('usuario', 'email')->ignore($usuario->id_usuario, 'id_usuario')],
             ],
             'secretaria' => [
-                'direccion' => ['nullable', 'string', 'max:100'],
-                'telefono' => ['nullable', 'string', 'max:20'],
+                'direccion' => ['nullable', 'string', 'max:200'],
+                'telefono' => ['nullable', 'string', 'max:15'],
             ],
             'apoderado' => [
-                'ocupacion' => ['nullable', 'string', 'max:50'],
-                'telefono' => ['nullable', 'string', 'max:20'],
+                'telefono' => ['nullable', 'string', 'max:15'],
             ],
             default => [],
         };
@@ -187,26 +152,34 @@ class PerfilController extends Controller
     // CU08: Evita romper perfiles que dependen de usernames tecnicos.
     private function puedeEditarUsername($usuario, array $perfil): bool
     {
-        if ($perfil['tipo'] === 'usuario') {
-            return true;
-        }
+        $persona = $this->personaDelPerfil($usuario, $perfil);
 
-        return $perfil['tipo'] !== 'apoderado'
-            && $perfil['registro']
-            && isset($perfil['registro']->id_user)
-            && (int) $perfil['registro']->id_user === (int) $usuario->id_user;
+        return ! $persona || (int) $persona->id_persona === (int) $usuario->id_persona;
     }
 
     // CU08: Filtra solo campos personales permitidos por el caso de uso.
-    private function datosPersonalesPermitidos(array $data, string $tipo): array
+    private function datosPersonaPermitidos(array $data, string $tipo): array
     {
         $campos = match ($tipo) {
-            'profesor' => ['direccion', 'telefono', 'correo'],
+            'profesor' => ['direccion', 'telefono'],
             'secretaria' => ['direccion', 'telefono'],
-            'apoderado' => ['ocupacion', 'telefono'],
+            'apoderado' => ['telefono'],
             default => [],
         };
 
         return collect($data)->only($campos)->all();
+    }
+
+    private function personaDelPerfil($usuario, array $perfil): ?Persona
+    {
+        if ($perfil['registro'] instanceof Profesor) {
+            return $perfil['registro']->persona;
+        }
+
+        if ($perfil['registro'] instanceof Persona) {
+            return $perfil['registro'];
+        }
+
+        return $usuario->persona;
     }
 }

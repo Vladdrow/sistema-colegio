@@ -21,36 +21,35 @@
                         <div class="form-group">
                             <label>CI</label><b> (*)</b>
                             <input type="text" class="form-control" name="ci" value="{{ old('ci', $alumno->ci) }}" required>
-                            @error('ci')
-                                <small style="color: red">{{ $message }}</small>
-                            @enderror
+                            @error('ci') <small style="color: red">{{ $message }}</small> @enderror
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label>RUDE</label><b> (*)</b>
+                            <input type="text" class="form-control" name="rude" value="{{ old('rude', $alumno->rude) }}" required>
+                            @error('rude') <small style="color: red">{{ $message }}</small> @enderror
                         </div>
                     </div>
                     <div class="col-md-6">
                         <div class="form-group">
                             <label>Nombres</label><b> (*)</b>
                             <input type="text" class="form-control" name="nombres" value="{{ old('nombres', $alumno->nombres) }}" required>
-                            @error('nombres')
-                                <small style="color: red">{{ $message }}</small>
-                            @enderror
+                            @error('nombres') <small style="color: red">{{ $message }}</small> @enderror
                         </div>
                     </div>
                     <div class="col-md-6">
                         <div class="form-group">
                             <label>Apellido Paterno</label><b> (*)</b>
                             <input type="text" class="form-control" name="ap_paterno" value="{{ old('ap_paterno', $alumno->ap_paterno) }}" required>
-                            @error('ap_paterno')
-                                <small style="color: red">{{ $message }}</small>
-                            @enderror
+                            @error('ap_paterno') <small style="color: red">{{ $message }}</small> @enderror
                         </div>
                     </div>
                     <div class="col-md-6">
                         <div class="form-group">
                             <label>Apellido Materno</label><b> (*)</b>
                             <input type="text" class="form-control" name="ap_materno" value="{{ old('ap_materno', $alumno->ap_materno) }}" required>
-                            @error('ap_materno')
-                                <small style="color: red">{{ $message }}</small>
-                            @enderror
+                            @error('ap_materno') <small style="color: red">{{ $message }}</small> @enderror
                         </div>
                     </div>
                     <div class="col-md-6">
@@ -60,48 +59,15 @@
                                 <option value="F" {{ old('genero', $alumno->genero) === 'F' ? 'selected' : '' }}>Femenino</option>
                                 <option value="M" {{ old('genero', $alumno->genero) === 'M' ? 'selected' : '' }}>Masculino</option>
                             </select>
-                            @error('genero')
-                                <small style="color: red">{{ $message }}</small>
-                            @enderror
+                            @error('genero') <small style="color: red">{{ $message }}</small> @enderror
                         </div>
                     </div>
                     <div class="col-md-6">
                         <div class="form-group">
                             <label>Fecha de Nacimiento</label><b> (*)</b>
-                            <input type="date" class="form-control" name="fecha_nac" value="{{ old('fecha_nac', $alumno->fecha_nac) }}" required>
-                            @error('fecha_nac')
-                                <small style="color: red">{{ $message }}</small>
-                            @enderror
-                        </div>
-                    </div>
-                </div>
-
-                <hr>
-                <h5>Datos personales de acceso</h5>
-                <div class="row">
-                    <div class="col-md-6">
-                        <div class="form-group">
-                            <label>Usuario</label><b> (*)</b>
-                            <input type="text" class="form-control" name="username" value="{{ old('username', optional($alumno->usuario)->username) }}" required>
-                            @error('username')
-                                <small style="color: red">{{ $message }}</small>
-                            @enderror
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="form-group">
-                            <label>Nueva Contraseña</label>
-                            <input type="password" class="form-control" name="password">
-                            <small class="text-muted">Deje este campo vacio si no desea cambiar la contraseña.</small>
-                            @error('password')
-                                <small style="color: red">{{ $message }}</small>
-                            @enderror
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="form-group">
-                            <label>Confirmar Nueva Contraseña</label>
-                            <input type="password" class="form-control" name="password_confirmation">
+                            <input type="date" class="form-control" name="fecha_nac"
+                                   value="{{ old('fecha_nac', optional($alumno->fecha_nac)->format('Y-m-d')) }}" required>
+                            @error('fecha_nac') <small style="color: red">{{ $message }}</small> @enderror
                         </div>
                     </div>
                 </div>

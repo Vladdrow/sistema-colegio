@@ -7,5 +7,6 @@ use Illuminate\Database\Eloquent\Model;
 class Configuracion extends Model
 {
     // Agrega esta línea indicando el nombre exacto de tu tabla en la base de datos
-    protected $table = 'configuraciones';
+    // TODO IMPLEMENTAR
+    protected $table = 'configuracion';
 }

@@ -45,10 +45,22 @@
                                 <td>{{ $usuario->username ?? 'Sin usuario' }}</td>
                                 <td>
                                     @forelse ($apoderado->alumnos as $alumno)
+                                        @php
+                                            $estado = strtolower((string) ($alumno->estado_matricula ?? ''));
+                                            $estadoClase = match ($estado) {
+                                                'activo', 'aprobado' => 'badge-success',
+                                                'pendiente' => 'badge-warning',
+                                                'retirado', 'reprobado' => 'badge-danger',
+                                                default => 'badge-secondary',
+                                            };
+                                        @endphp
                                         <span class="badge badge-info">
                                             {{ trim($alumno->nombres . ' ' . $alumno->ap_paterno . ' ' . $alumno->ap_materno) }}
-                                            ({{ $alumno->pivot->descripcion }})
                                         </span>
+                                        <span class="badge {{ $estadoClase }}">{{ $alumno->estado_matricula ?? 'Sin estado' }}</span>
+                                        @if (! empty($alumno->parentesco_tutor))
+                                            <span class="badge badge-light">{{ $alumno->parentesco_tutor }}</span>
+                                        @endif
                                     @empty
                                         <span class="text-muted">Sin estudiantes</span>
                                     @endforelse

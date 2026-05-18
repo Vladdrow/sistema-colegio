@@ -16,15 +16,18 @@ class User extends Authenticatable
     // CU01: Tabla real donde se guardan los usuarios.
     protected $table = 'usuario';
     // CU01: Llave primaria de la tabla usuario.
-    protected $primaryKey = 'id_user';
-    // CU01: La tabla usuario no usa created_at/updated_at.
-    public $timestamps = false;
+    protected $primaryKey = 'id_usuario';
+    // CU01: La tabla usuario de la BD ordenada conserva auditoria basica.
+    public $timestamps = true;
 
     // CU01: Campos permitidos para crear o actualizar usuarios.
     protected $fillable = [
         'username',
+        'email',
         'password',
         'id_rol',
+        'id_persona',
+        'estado',
     ];
 
     // CU01: Campos ocultos cuando el usuario se serializa.
@@ -45,6 +48,79 @@ class User extends Authenticatable
     public function rol(): Rol
     {
         return Rol::tryFrom((int) $this->id_rol) ?? Rol::ADMIN;
+    }
+
+    // CU01: Persona asociada al usuario autenticado.
+    public function persona()
+    {
+        return $this->belongsTo(Persona::class, 'id_persona', 'id_persona');
+    }
+
+    // CU02: Docente asociado cuando el usuario pertenece al rol profesor.
+    public function profesor()
+    {
+        return $this->hasOne(Profesor::class, 'id_persona', 'id_persona');
+    }
+
+    public function estudiante()
+    {
+        return $this->hasOne(Estudiante::class, 'id_persona', 'id_persona');
+    }
+
+    public function tutor()
+    {
+        return $this->hasOne(Tutor::class, 'id_persona', 'id_persona');
+    }
+
+    public function secretaria()
+    {
+        return $this->hasOne(Secretaria::class, 'id_persona', 'id_persona');
+    }
+
+    public function getNameAttribute(): string
+    {
+        return trim(($this->persona?->nombres ?? '') . ' ' . ($this->persona?->ap_paterno ?? '') . ' ' . ($this->persona?->ap_materno ?? ''))
+            ?: $this->username;
+    }
+
+    public function getCiAttribute(): ?string
+    {
+        return $this->persona?->ci;
+    }
+
+    public function getNombreAttribute(): ?string
+    {
+        return $this->persona?->nombres;
+    }
+
+    public function getApPaternoAttribute(): ?string
+    {
+        return $this->persona?->ap_paterno;
+    }
+
+    public function getApMaternoAttribute(): ?string
+    {
+        return $this->persona?->ap_materno;
+    }
+
+    public function getDireccionAttribute(): ?string
+    {
+        return $this->persona?->direccion;
+    }
+
+    public function getTelefonoAttribute(): ?string
+    {
+        return $this->persona?->telefono;
+    }
+
+    public function getFechaNacAttribute()
+    {
+        return $this->persona?->fecha_nac;
+    }
+
+    public function getGeneroAttribute(): ?string
+    {
+        return $this->persona?->genero;
     }
 
     // CU01: Devuelve el nombre legible del rol.

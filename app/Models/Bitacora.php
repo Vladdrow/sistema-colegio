@@ -16,7 +16,7 @@ class Bitacora extends Model
 
     // CU05: Campos permitidos al crear registros de bitacora.
     protected $fillable = [
-        'id_user',
+        'id_usuario',
         'fecha_hora',
         'accion',
         'ip',
@@ -30,6 +30,6 @@ class Bitacora extends Model
     // CU05 y CU01: Usuario que genero la accion registrada.
     public function usuario()
     {
-        return $this->belongsTo(User::class, 'id_user', 'id_user');
+        return $this->belongsTo(User::class, 'id_usuario', 'id_usuario');
     }
 }

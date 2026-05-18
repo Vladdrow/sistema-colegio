@@ -41,7 +41,7 @@ class AuthService
     // CU01: Verifica si el usuario tiene rol Administrador.
     public function esAdmin(User $user): bool
     {
-        return (int) $user->id_rol === Rol::ADMIN->value;
+        return $user->rol()->isAdmin();
     }
 
     // CU02 y CU01: Verifica si el usuario pertenece al rol Profesor.

@@ -39,8 +39,9 @@ Route::get('/', function () {
 
 Route::get('/panel', [App\Http\Controllers\HomeController::class, 'index'])->name('home-panel')->middleware(['auth', 'can:home-panel']);
 
-Route::get('/admin/configuracion', [App\Http\Controllers\Admin\ConfiguracionController::class, 'index'])->name('admin.configuracion.index')->middleware('auth');
-Route::post('/admin/configuracion/create', [App\Http\Controllers\Admin\ConfiguracionController::class , 'store'])->name('admin.configuracion.store')->middleware('auth');
+// Por ahora no 15052026
+//Route::get('/admin/configuracion', [App\Http\Controllers\Admin\ConfiguracionController::class, 'index'])->name('admin.configuracion.index')->middleware('auth');
+//Route::post('/admin/configuracion/create', [App\Http\Controllers\Admin\ConfiguracionController::class , 'store'])->name('admin.configuracion.store')->middleware('auth');
 
 // CU03: Gestionar Estudiante - listado de estudiantes.
 Route::get('/admin/alumnos', [App\Http\Controllers\Admin\AlumnoController::class, 'index'])->name('admin.alumnos.index')->middleware(['auth', 'can:admin.alumnos.index']);

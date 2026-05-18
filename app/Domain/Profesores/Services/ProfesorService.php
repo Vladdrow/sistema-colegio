@@ -3,9 +3,8 @@
 namespace App\Domain\Profesores\Services;
 
 use App\Models\Profesor;
-use App\Models\ProfesorPermiso;
-use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 // CU02 y CU01: Servicio para reglas de docente, usuario y permisos.
 class ProfesorService
@@ -18,59 +17,46 @@ class ProfesorService
             // CU02: Guarda el id del docente para limpiar relaciones.
             $pid = $profesor->id_profesor;
 
-            // CU02: Busca materias/curso/gestion asignadas al docente.
-            $mcg = DB::table('materia_curso_gestion')
-                ->where('id_profesor', $pid)
-                ->get(['id_materia', 'id_gestion', 'id_curso']);
+            // CU02: En la BD nueva, las asignaciones reemplazan materia_curso_gestion.
+            if (Schema::hasTable('asignacion') && Schema::hasColumn('asignacion', 'id_profesor')) {
+                $asignaciones = DB::table('asignacion')
+                    ->where('id_profesor', $pid)
+                    ->pluck('id_asignacion');
 
-            // CU02: Recorre asignaciones para borrar dependencias.
-            foreach ($mcg as $row) {
-                // CU02: Elimina notas relacionadas con la asignacion del docente.
-                DB::table('nota')
-                    ->where('id_materia', $row->id_materia)
-                    ->where('id_gestion', $row->id_gestion)
-                    ->where('id_curso', $row->id_curso)
-                    ->delete();
+                if ($asignaciones->isNotEmpty() && Schema::hasTable('horario')) {
+                    DB::table('horario')
+                        ->whereIn('id_asignacion', $asignaciones)
+                        ->delete();
+                }
 
-                // CU02: Elimina paralelos relacionados con la asignacion del docente.
-                DB::table('materia_curso_gestion_paralelo')
-                    ->where('id_materia', $row->id_materia)
-                    ->where('id_gestion', $row->id_gestion)
-                    ->where('id_curso', $row->id_curso)
+                // CU02: Elimina asignaciones academicas del docente.
+                DB::table('asignacion')
+                    ->where('id_profesor', $pid)
                     ->delete();
             }
 
-            // CU02: Elimina asignaciones academicas del docente.
-            DB::table('materia_curso_gestion')
-                ->where('id_profesor', $pid)
-                ->delete();
-
-            // CU02: Elimina especialidades del docente.
-            DB::table('profesor_especialidad')
-                ->where('id_profesor', $pid)
-                ->delete();
-
-            // CU02: Elimina permiso de horario si existe.
-            if ($profesor->permiso) {
-                $profesor->permiso->delete();
+            // CU02: Elimina especialidades del docente cuando la tabla existe.
+            if (Schema::hasTable('profesor_especialidad')) {
+                DB::table('profesor_especialidad')
+                    ->where('id_profesor', $pid)
+                    ->delete();
             }
 
-            // CU01: Desvincula usuario antes de eliminar docente.
-            $profesor->id_user = null;
-            $profesor->save();
+            $persona = $profesor->persona;
 
             // CU02: Elimina el docente.
             $profesor->delete();
+
+            // CU01: El usuario y la persona se eliminan despues del docente para respetar FKs.
+            $profesor->usuario?->delete();
+            $persona?->delete();
         });
     }
 
     // CU02: Crea permiso inicial para controlar acceso del docente a horario.
     public function crearPermisoDefecto(Profesor $profesor): void
     {
-        ProfesorPermiso::create([
-            'id_profesor' => $profesor->id_profesor,
-            'puede_ver_horario' => false,
-        ]);
+        // La BD nueva administra accesos con permiso, rol_permiso y usuario_permiso.
     }
 
     // CU01 y CU02: Genera username por defecto para docente sin usuario.
